@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  ::selection {
+    background: #565449;
+    color: #fffbf4;
+  }
+  body {
+    background-color: #fffbf4;
+    color: #11120d;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply font-mono text-[12.5px] uppercase tracking-wider px-5 py-3 rounded-sm border-[1.5px] border-smoky-black transition-colors;
+  }
+  .btn-primary {
+    @apply bg-smoky-black text-floral-white hover:bg-olive-drab hover:border-olive-drab disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-smoky-black hover:bg-bone;
+  }
+  .input {
+    @apply w-full border-[1.5px] border-smoky-black bg-floral-white rounded-sm px-3.5 py-2.5 text-[14.5px] font-body focus:outline-none focus:border-olive-drab;
+  }
+}
+
+/* Leaflet requires its own CSS; imported via CDN link in layout.tsx head. */
