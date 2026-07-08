@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Jan-Sankalp | AI Constituency Planner",
-  description: "AI-powered platform for constituent request analysis, scheme matching, and SROI prioritization.",
+  title: "JanNiti | AI Constituency Copilot",
+  description: "Decision-support system for constituency development planning.",
 };
 
 export default function RootLayout({
@@ -13,34 +13,29 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>
-        <nav className="glass-panel" style={{ 
-          margin: '16px', 
-          padding: '16px 24px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          position: 'sticky',
-          top: '16px',
-          zIndex: 100
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{
-              width: '32px', height: '32px', 
-              borderRadius: '8px', 
-              background: 'var(--accent-primary)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontWeight: 'bold', fontSize: '18px'
-            }}>J</div>
-            <span style={{ fontSize: '18px', fontWeight: 700 }}>Jan-Sankalp</span>
-          </div>
-          <div style={{ display: 'flex', gap: '16px' }}>
-            <a href="/" className="btn-outline" style={{ padding: '8px 16px', border: 'none' }}>Dashboard</a>
-            <a href="/submit" className="btn-primary" style={{ padding: '8px 16px' }}>Citizen Portal</a>
-          </div>
-        </nav>
+      <head>
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+      </head>
+      <body className="min-h-screen bg-zinc-50 text-zinc-900 font-sans antialiased">
         
-        <main className="container" style={{ paddingTop: '24px', paddingBottom: '64px' }}>
+        {/* Minimalist Public Sector Navigation */}
+        <header className="sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60">
+          <div className="container mx-auto flex h-14 items-center justify-between px-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-8 w-8 items-center justify-center rounded bg-black text-white font-bold">
+                JN
+              </div>
+              <span className="font-semibold tracking-tight text-lg">JanNiti <span className="font-normal text-zinc-500">Copilot</span></span>
+            </div>
+            <nav className="flex items-center gap-4 text-sm font-medium">
+              <a href="/" className="text-zinc-600 hover:text-black transition-colors">Admin Dashboard</a>
+              <a href="/projects" className="text-zinc-600 hover:text-black transition-colors">Project Priorities</a>
+              <a href="/submit" className="px-4 py-2 bg-black text-white rounded-md hover:bg-zinc-800 transition-colors">Citizen Portal</a>
+            </nav>
+          </div>
+        </header>
+        
+        <main className="container mx-auto px-4 py-8">
           {children}
         </main>
       </body>

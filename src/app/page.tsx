@@ -1,150 +1,127 @@
-"use client";
-
+import dynamic from 'next/dynamic';
+import { PrismaClient, Cluster, Submission, ProjectRecommendation } from '@prisma/client';
+import { Users, AlertTriangle, ShieldAlert, Map as MapIcon, ArrowRight, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
-import { Target, Users, Zap, TrendingUp, FileText, ArrowRight } from 'lucide-react';
 
-const mockProjects = [
-  {
-    id: 'PRJ-1001',
-    title: 'Solar Water Pumping System',
-    category: 'Agriculture',
-    location: 'Village X (Ward 4)',
-    requestCount: 842,
-    sroiScore: 96,
-    matchedScheme: 'PM-KUSUM',
-    estimatedCost: '₹45 L',
-    status: 'High Priority'
-  },
-  {
-    id: 'PRJ-1002',
-    title: 'Primary Health Center Bridge',
-    category: 'Infrastructure',
-    location: 'Sector 5 River',
-    requestCount: 150,
-    sroiScore: 92,
-    matchedScheme: 'PMGSY',
-    estimatedCost: '₹2.1 Cr',
-    status: 'High Priority'
-  },
-  {
-    id: 'PRJ-1003',
-    title: 'Vocational Training Hub',
-    category: 'Education',
-    location: 'Market Square, Ward 12',
-    requestCount: 450,
-    sroiScore: 78,
-    matchedScheme: 'Skill India',
-    estimatedCost: '₹1.5 Cr',
-    status: 'Pending'
-  }
-];
+import MapWrapper from '@/components/MapWrapper';
 
-export default function Dashboard() {
+const prisma = new PrismaClient();
+
+export default async function AdminDashboard() {
+  // Fetch data from DB
+  const totalSubmissions = await prisma.submission.count();
+  const spamCount = await prisma.submission.count({ where: { isSpam: true } });
+  const clusters = await prisma.cluster.findMany({ include: { submissions: true }, orderBy: { urgencyScore: 'desc' } });
+  const recommendations = await prisma.projectRecommendation.findMany({ orderBy: { sroiScore: 'desc' }, take: 3 });
+
   return (
-    <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
+    <div className="space-y-8 animate-in fade-in duration-500">
       
-      {/* Header Section */}
-      <section style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      {/* Header */}
+      <div className="flex justify-between items-end">
         <div>
-          <h1 className="text-gradient" style={{ fontSize: '36px', fontWeight: 800, marginBottom: '8px' }}>Constituency Overview</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '16px' }}>AI-driven analysis of citizen demands and scheme matching.</p>
+          <h1 className="text-3xl font-bold tracking-tight">Constituency Command Center</h1>
+          <p className="text-zinc-500 mt-1">Real-time analysis of citizen demands and AI-ranked priorities.</p>
         </div>
-        <Link href="/submit" className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span>Ingest New Data</span>
-          <Zap size={16} />
-        </Link>
-      </section>
+        <div className="text-sm font-medium px-3 py-1 bg-green-50 text-green-700 border border-green-200 rounded-full flex items-center gap-2">
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+          </span>
+          AI Engine Active
+        </div>
+      </div>
 
       {/* Stats Row */}
-      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '24px' }}>
-        {[
-          { label: 'Total Requests', value: '14,204', icon: Users, color: 'var(--accent-primary)' },
-          { label: 'Identified Projects', value: '86', icon: Target, color: 'var(--accent-secondary)' },
-          { label: 'Funds Optimized (Schemes)', value: '₹12.4 Cr', icon: TrendingUp, color: 'var(--accent-success)' }
-        ].map((stat, i) => (
-          <div key={i} className="glass-panel" style={{ padding: '24px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div style={{ background: `${stat.color}20`, color: stat.color, padding: '12px', borderRadius: '12px' }}>
-              <stat.icon size={24} />
-            </div>
-            <div>
-              <div style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 500 }}>{stat.label}</div>
-              <div style={{ fontSize: '28px', fontWeight: 700, marginTop: '4px' }}>{stat.value}</div>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="p-6 bg-white border rounded-xl shadow-sm">
+          <div className="flex items-center gap-3 text-zinc-500 mb-2"><Users className="w-5 h-5 text-blue-600" /> Total Submissions</div>
+          <div className="text-3xl font-bold">{totalSubmissions}</div>
+        </div>
+        <div className="p-6 bg-white border rounded-xl shadow-sm">
+          <div className="flex items-center gap-3 text-zinc-500 mb-2"><AlertTriangle className="w-5 h-5 text-orange-500" /> Active Clusters</div>
+          <div className="text-3xl font-bold">{clusters.length}</div>
+        </div>
+        <div className="p-6 bg-white border rounded-xl shadow-sm">
+          <div className="flex items-center gap-3 text-zinc-500 mb-2"><ShieldAlert className="w-5 h-5 text-red-500" /> Spam Flagged</div>
+          <div className="text-3xl font-bold">{spamCount}</div>
+        </div>
+        <div className="p-6 bg-white border rounded-xl shadow-sm bg-zinc-50">
+          <div className="flex items-center gap-3 text-zinc-500 mb-2"><MapIcon className="w-5 h-5 text-zinc-400" /> Silent Zones</div>
+          <div className="text-3xl font-bold">1</div>
+          <p className="text-xs text-zinc-400 mt-1">Low digital footprint areas</p>
+        </div>
+      </div>
+
+      {/* Main Grid: Map & Clusters */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        {/* Left Column: Map */}
+        <div className="lg:col-span-2 space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-xl font-bold">Demand Hotspot Map</h2>
+            <div className="flex gap-2">
+              <span className="px-2 py-1 bg-red-100 text-red-700 text-xs rounded border border-red-200">Critical Heat</span>
+              <span className="px-2 py-1 bg-zinc-200 text-zinc-700 text-xs rounded border border-zinc-300 border-dashed">Silent Zone</span>
             </div>
           </div>
-        ))}
-      </section>
+          <MapWrapper />
+        </div>
 
-      {/* Project Pipeline */}
-      <section className="glass-panel" style={{ padding: '32px' }}>
-        <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '24px' }}>Prioritized Action Pipeline</h2>
+        {/* Right Column: Emerging Clusters */}
+        <div className="space-y-4">
+          <h2 className="text-xl font-bold">Emerging Issue Clusters</h2>
+          <div className="flex flex-col gap-3">
+            {clusters.map((cluster: Cluster & { submissions: Submission[] }) => (
+              <div key={cluster.id} className="p-4 bg-white border rounded-xl shadow-sm hover:border-black transition-colors cursor-pointer">
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="font-semibold text-sm leading-tight">{cluster.title}</h3>
+                  <span className="text-xs font-bold px-2 py-0.5 bg-red-50 text-red-600 rounded">
+                    Score: {cluster.urgencyScore}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs text-zinc-500">
+                  <span>📍 {cluster.affectedLocality}</span>
+                  <span>{cluster.submissions.length} reports</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+      </div>
+
+      {/* Project Recommendations */}
+      <div className="space-y-4 pt-4 border-t">
+        <div className="flex justify-between items-center">
+          <h2 className="text-xl font-bold flex items-center gap-2"><CheckCircle2 className="w-5 h-5 text-green-600" /> AI Priority Recommendations</h2>
+          <Link href="/projects" className="text-sm text-blue-600 hover:underline flex items-center gap-1">
+            View all projects & comparisons <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
         
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {mockProjects.map((project, i) => (
-            <div key={project.id} className="animate-fade-in" style={{ 
-              animationDelay: `${i * 0.1}s`,
-              background: 'var(--bg-secondary)', 
-              border: '1px solid var(--border-strong)',
-              borderRadius: '12px',
-              padding: '24px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              transition: 'transform 0.2s, box-shadow 0.2s',
-              cursor: 'pointer'
-            }}
-            onMouseOver={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.2)'; }}
-            onMouseOut={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = 'none'; }}
-            >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {recommendations.map((rec: ProjectRecommendation) => (
+            <div key={rec.id} className="p-5 bg-white border rounded-xl shadow-sm flex flex-col gap-4">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h3 className="font-bold text-lg">{rec.title}</h3>
+                  <div className="text-sm text-zinc-500 mt-1">📍 {rec.targetLocality}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs text-zinc-500 uppercase tracking-wider font-semibold">SROI Score</div>
+                  <div className="text-2xl font-black text-black">{rec.sroiScore}</div>
+                </div>
+              </div>
               
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', flex: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <h3 style={{ fontSize: '18px', fontWeight: 700 }}>{project.title}</h3>
-                  <span style={{ 
-                    background: project.status === 'High Priority' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(245, 158, 11, 0.1)',
-                    color: project.status === 'High Priority' ? 'var(--accent-success)' : 'var(--accent-warning)',
-                    padding: '4px 12px',
-                    borderRadius: '100px',
-                    fontSize: '12px',
-                    fontWeight: 600
-                  }}>
-                    {project.status}
-                  </span>
-                </div>
-                
-                <div style={{ display: 'flex', gap: '24px', color: 'var(--text-secondary)', fontSize: '14px' }}>
-                  <span>📍 {project.location}</span>
-                  <span>👥 {project.requestCount} Requests</span>
-                  <span>💰 Est. {project.estimatedCost}</span>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ color: 'var(--text-muted)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Matched Scheme:</span>
-                  <span style={{ background: 'var(--bg-tertiary)', padding: '4px 10px', borderRadius: '6px', fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)' }}>
-                    {project.matchedScheme}
-                  </span>
-                </div>
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-zinc-500">Matched Scheme:</span>
+                <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-medium rounded border border-blue-100">{rec.matchedScheme}</span>
               </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '16px', minWidth: '160px' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                  <span style={{ color: 'var(--text-secondary)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Predictive SROI</span>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
-                    <span className="text-gradient" style={{ fontSize: '32px', fontWeight: 800 }}>{project.sroiScore}</span>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '16px' }}>/100</span>
-                  </div>
-                </div>
-                
-                <Link href={`/project/${project.id}`} className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', fontSize: '13px' }}>
-                  <FileText size={16} />
-                  <span>View Details</span>
-                  <ArrowRight size={16} />
-                </Link>
-              </div>
-
             </div>
           ))}
         </div>
-      </section>
+      </div>
 
     </div>
   );
