@@ -6,6 +6,7 @@ import Link from 'next/link';
 
 export default function SubmitRequest() {
   const [text, setText] = useState('');
+  const [interimText, setInterimText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   
@@ -29,38 +30,47 @@ export default function SubmitRequest() {
     if (isRecording) {
       if (recognitionRef.current) recognitionRef.current.stop();
       setIsRecording(false);
+      setInterimText('');
       return;
     }
 
     const recognition = new SpeechRecognition();
     recognitionRef.current = recognition;
     
-    // Most stable config for macOS / Hackathon MVP
+    // Fast Response Config
     recognition.lang = 'hi-IN'; 
-    recognition.continuous = false; 
-    recognition.interimResults = false; 
+    recognition.continuous = true; 
+    recognition.interimResults = true; 
 
     recognition.onstart = () => setIsRecording(true);
     
     recognition.onerror = (event: any) => {
-      // The "aborted" error happens naturally on macOS when we manually stop it or it times out. 
-      // We suppress it using console.warn so it doesn't break your Next.js screen.
-      if (event.error !== 'aborted') {
-        console.warn("Microphone status: ", event.error);
-      }
+      if (event.error !== 'aborted') console.warn("Microphone status: ", event.error);
       setIsRecording(false);
+      setInterimText('');
     };
 
     recognition.onend = () => {
       setIsRecording(false);
+      setInterimText('');
     };
     
     recognition.onresult = (event: any) => {
-      // For continuous=false, the result is always at index 0
-      const transcriptChunk = event.results[0][0].transcript;
-      if (transcriptChunk) {
-        setText((prev) => prev + (prev.endsWith(' ') || prev === '' ? '' : ' ') + transcriptChunk + ' ');
+      let finalChunk = '';
+      let interimChunk = '';
+      
+      for (let i = event.resultIndex; i < event.results.length; ++i) {
+        if (event.results[i].isFinal) {
+          finalChunk += event.results[i][0].transcript + ' ';
+        } else {
+          interimChunk += event.results[i][0].transcript;
+        }
       }
+      
+      if (finalChunk) {
+        setText((prev) => prev + (prev.endsWith(' ') || prev === '' ? '' : ' ') + finalChunk);
+      }
+      setInterimText(interimChunk);
     };
 
     try {
@@ -165,7 +175,7 @@ export default function SubmitRequest() {
             <label className="text-sm font-semibold text-zinc-700">Describe the issue (Hindi or English)</label>
             <div className="relative flex flex-col gap-2">
               <textarea 
-                value={text}
+                value={text + (interimText ? (text.endsWith(' ') ? '' : ' ') + interimText : '')}
                 onChange={(e) => setText(e.target.value)}
                 className={`w-full min-h-[140px] p-4 bg-zinc-50 border rounded-lg focus:ring-2 focus:ring-black focus:border-transparent outline-none transition-all resize-y ${isRecording ? 'border-red-400 ring-2 ring-red-100 bg-red-50/30' : ''}`}
                 placeholder="Examples:&#10;• 'Hamare gaon ki sadak toot gayi hai'&#10;• 'School mein toilet aur drinking water ki kami hai'"

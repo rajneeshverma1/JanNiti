@@ -1,18 +1,16 @@
-import dynamic from 'next/dynamic';
-import { PrismaClient, Cluster, Submission, ProjectRecommendation } from '@prisma/client';
+import dynamic_next from 'next/dynamic';
 import { Users, AlertTriangle, ShieldAlert, Map as MapIcon, ArrowRight, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
+import { dummyClusters, dummyRecommendations, dummyStats } from '@/lib/data';
 
 import MapWrapper from '@/components/MapWrapper';
 
-const prisma = new PrismaClient();
+export const dynamic = 'force-dynamic';
 
 export default async function AdminDashboard() {
-  // Fetch data from DB
-  const totalSubmissions = await prisma.submission.count();
-  const spamCount = await prisma.submission.count({ where: { isSpam: true } });
-  const clusters = await prisma.cluster.findMany({ include: { submissions: true }, orderBy: { urgencyScore: 'desc' } });
-  const recommendations = await prisma.projectRecommendation.findMany({ orderBy: { sroiScore: 'desc' }, take: 3 });
+  const { totalSubmissions, spamCount } = dummyStats;
+  const clusters = dummyClusters;
+  const recommendations = dummyRecommendations;
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -72,7 +70,7 @@ export default async function AdminDashboard() {
         <div className="space-y-4">
           <h2 className="text-xl font-bold">Emerging Issue Clusters</h2>
           <div className="flex flex-col gap-3">
-            {clusters.map((cluster: Cluster & { submissions: Submission[] }) => (
+            {clusters.map((cluster) => (
               <div key={cluster.id} className="p-4 bg-white border rounded-xl shadow-sm hover:border-black transition-colors cursor-pointer">
                 <div className="flex justify-between items-start mb-2">
                   <h3 className="font-semibold text-sm leading-tight">{cluster.title}</h3>
@@ -101,7 +99,7 @@ export default async function AdminDashboard() {
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {recommendations.map((rec: ProjectRecommendation) => (
+          {recommendations.map((rec) => (
             <div key={rec.id} className="p-5 bg-white border rounded-xl shadow-sm flex flex-col gap-4">
               <div className="flex justify-between items-start">
                 <div>

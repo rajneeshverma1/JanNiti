@@ -1,13 +1,9 @@
-import { PrismaClient } from '@prisma/client';
+import { dummyRecommendations } from '@/lib/data';
 import Link from 'next/link';
-import { Target, ArrowRight, Scale } from 'lucide-react';
+import { ArrowRight, FileText, CheckCircle2, Scale } from 'lucide-react';
 
-const prisma = new PrismaClient();
-
-export default async function ProjectsList() {
-  const recommendations = await prisma.projectRecommendation.findMany({
-    orderBy: { sroiScore: 'desc' }
-  });
+export default async function ProjectsPage() {
+  const recommendations = dummyRecommendations;
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500 max-w-5xl mx-auto">

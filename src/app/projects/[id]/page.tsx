@@ -1,13 +1,10 @@
-import { PrismaClient } from '@prisma/client';
+import { dummyRecommendations } from '@/lib/data';
 import { ArrowLeft, Download, FileText, CheckCircle, Calculator, Building, MapPin, Quote } from 'lucide-react';
 import Link from 'next/link';
 
-const prisma = new PrismaClient();
-
-export default async function ProjectDetails({ params }: { params: { id: string } }) {
-  const project = await prisma.projectRecommendation.findUnique({
-    where: { id: params.id }
-  });
+export default async function ProjectDetails({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const project = dummyRecommendations.find(p => p.id === id);
 
   if (!project) {
     return <div>Project not found</div>;
